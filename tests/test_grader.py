@@ -1,7 +1,7 @@
 """Tests for the structure-match grader."""
 
 import pytest
-from grader import canon, structure_match
+from grader import canon, structure_match, tanimoto
 
 
 # Correct name-SMILES pairs: structure_match should return [True]
@@ -32,3 +32,20 @@ def test_incorrect_pairs(name, smi):
 @pytest.mark.parametrize("bad_smi", ["not_smiles", ""])
 def test_canon_returns_none(bad_smi):
     assert canon(bad_smi) is None
+
+
+# Tanimoto: exact match gives 1.0
+def test_tanimoto_exact():
+    assert tanimoto(["ethanol"], ["CCO"]) == [1.0]
+
+
+# Tanimoto: wrong but parseable name scores between 0 and 1
+def test_tanimoto_wrong_but_parseable():
+    # propan-1-ol vs propan-2-ol: similar but not identical
+    score = tanimoto(["propan-1-ol"], ["CC(C)O"])[0]
+    assert 0 < score < 1, f"expected (0,1), got {score}"
+
+
+# Tanimoto: unparseable name gives 0
+def test_tanimoto_unparseable():
+    assert tanimoto(["not a real name"], ["CCO"]) == [0.0]
